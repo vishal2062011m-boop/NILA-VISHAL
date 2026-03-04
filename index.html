@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nila AI | Lunar Intelligence</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --surface-color: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --accent-color: #6366f1; 
+            --user-msg-bg: #6366f1;
+            --ai-msg-bg: #ffffff;
+            --loader-bg: #f8fafc;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0f172a;
+            --surface-color: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --accent-color: #818cf8;
+            --user-msg-bg: #818cf8;
+            --ai-msg-bg: #1e293b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg-color); color: var(--text-primary); min-height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* App Loader */
+        #loading { position: fixed; inset: 0; background: var(--loader-bg); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 9999; transition: opacity 0.5s; }
+
+        /* Layout */
+        #app { display: none; flex-direction: column; height: 100dvh; width: 100%; max-width: 900px; margin: 0 auto; background: var(--surface-color); box-shadow: 0 0 50px rgba(0,0,0,0.1); }
+
+        header { padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .logo-group { display: flex; align-items: center; gap: 12px; }
+        .logo-img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent-color); }
+
+        /* Chat Area */
+        main { flex-grow: 1; padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1.5rem; scroll-behavior: smooth; }
+        .message { display: flex; flex-direction: column; max-width: 85%; animation: msgIn 0.3s ease; }
+        @keyframes msgIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .message.user { align-self: flex-end; }
+        .message.ai { align-self: flex-start; }
+        .message-label { font-size: 0.7rem; font-weight: 800; margin-bottom: 0.4rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+        
+        .message-content { padding: 0.8rem 1.2rem; border-radius: 1.25rem; line-height: 1.6; font-size: 0.95rem; }
+        .message.user .message-content { background: var(--user-msg-bg); color: white; border-bottom-right-radius: 0.2rem; }
+        .message.ai .message-content { background: var(--ai-msg-bg); border: 1px solid var(--border-color); border-bottom-left-radius: 0.2rem; }
+
+        /* Markdown Styles */
+        .message-content pre { background: #282c34; color: #abb2bf; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin: 0.5rem 0; font-family: monospace; }
+        .message-content code { font-family: monospace; background: rgba(0,0,0,0.1); padding: 0.2rem 0.4rem; border-radius: 4px; }
+
+        /* Input Bar */
+        footer { padding: 1.5rem; border-top: 1px solid var(--border-color); }
+        .input-box { display: flex; align-items: flex-end; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 1.5rem; padding: 0.6rem 1rem; transition: border-color 0.2s; }
+        .input-box:focus-within { border-color: var(--accent-color); }
+        textarea { flex-grow: 1; border: none; background: transparent; color: var(--text-primary); font-size: 1rem; resize: none; outline: none; max-height: 200px; padding: 4px 0; }
+
+        /* Settings Modal */
+        #modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 1rem; backdrop-filter: blur(4px); }
+        #modal.active { display: flex; }
+        .modal-card { background: var(--surface-color); padding: 2rem; border-radius: 1.5rem; width: 100%; max-width: 450px; }
+        .field { margin-top: 1.2rem; }
+        .field label { display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-secondary); }
+        .field input { width: 100%; padding: 0.8rem; border-radius: 0.8rem; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-primary); }
+
+        .btn { padding: 0.8rem; border-radius: 0.8rem; border: none; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .primary-btn { background: var(--accent-color); color: white; width: 100%; margin-top: 1.5rem; }
+        .icon-btn { background: transparent; font-size: 1.2rem; cursor: pointer; border: none; }
+    </style>
+</head>
+<body>
+
+    <div id="loading"><div style="width:40px; height:40px; border:3px solid var(--border-color); border-top-color:var(--accent-color); border-radius:50%; animation:spin 1s infinite linear;"></div></div>
+
+    <div id="app">
+        <header>
+            <div class="logo-group">
+                <img src="https://r.jina.ai/i/664324f60e90494480e69a0846200636" class="logo-img" alt="Nila">
+                <h1>nila</h1>
+            </div>
+            <button id="set-open" class="icon-btn">⚙️</button>
+        </header>
+
+        <main id="chat-flow"></main>
+
+        <footer>
+            <div class="input-box">
+                <textarea id="msg-input" rows="1" placeholder="Message Nila..."></textarea>
+                <button id="send-btn" class="icon-btn" style="color:var(--accent-color); font-weight:bold; margin-left:10px;" disabled>↑</button>
+            </div>
+        </footer>
+    </div>
+
+    <div id="modal">
+        <div class="modal-card">
+            <h2>Nila Settings</h2>
+            <div class="field"><label>API Key (OpenRouter)</label><input type="password" id="key-in"></div>
+            <div class="field"><label>Model ID</label><input type="text" id="mod-in" value="google/gemini-2.0-flash-001"></div>
+            <div class="field"><label>System Persona</label><input type="text" id="sys-in" value="You are Nila, a helpful and witty AI assistant."></div>
+            <div class="field" style="display:flex; justify-content:space-between; align-items:center;">
+                <label>Dark Mode</label><input type="checkbox" id="dark-in" style="width:auto;">
+            </div>
+            <button id="set-save" class="btn primary-btn">Save Configuration</button>
+            <button id="clear-history" class="btn" style="width:100%; margin-top:10px; color:#ef4444; background:transparent;">Clear History</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // Persistence & Memory
+            const state = {
+                key: localStorage.getItem('n_key') || '',
+                model: localStorage.getItem('n_mod') || 'google/gemini-2.0-flash-001',
+                sys: localStorage.getItem('n_sys') || 'You are Nila, a helpful and witty AI assistant.',
+                theme: localStorage.getItem('n_theme') || 'light',
+                history: JSON.parse(localStorage.getItem('n_hist')) || []
+            };
+
+            const dom = {
+                flow: document.getElementById('chat-flow'),
+                input: document.getElementById('msg-input'),
+                send: document.getElementById('send-btn'),
+                modal: document.getElementById('modal')
+            };
+
+            function init() {
+                applyTheme(state.theme === 'dark');
+                document.getElementById('key-in').value = state.key;
+                document.getElementById('mod-in').value = state.model;
+                document.getElementById('sys-in').value = state.sys;
+                document.getElementById('dark-in').checked = state.theme === 'dark';
+                
+                // Load history or greeting
+                if(state.history.length === 0) {
+                    renderMessage("Hi! I'm Nila. Set your API key in settings to start chatting!", 'ai');
+                } else {
+                    state.history.forEach(m => renderMessage(m.content, m.role === 'user' ? 'user' : 'ai'));
+                }
+
+                document.getElementById('loading').style.opacity = '0';
+                setTimeout(() => { 
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('app').style.display = 'flex';
+                }, 500);
+            }
+
+            function applyTheme(dark) {
+                document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+                state.theme = dark ? 'dark' : 'light';
+                localStorage.setItem('n_theme', state.theme);
+            }
+
+            function renderMessage(content, role) {
+                const div = document.createElement('div');
+                div.className = `message ${role}`;
+                div.innerHTML = `<div class="message-label">${role === 'ai' ? 'Nila' : 'You'}</div>
+                                 <div class="message-content">${marked.parse(content)}</div>`;
+                dom.flow.appendChild(div);
+                dom.flow.scrollTop = dom.flow.scrollHeight;
+            }
+
+            async function askNila(text) {
+                if(!state.key) return renderMessage("Missing API Key in settings!", 'ai');
+                
+                // Add to history
+                state.history.push({role: 'user', content: text});
+                localStorage.setItem('n_hist', JSON.stringify(state.history));
+
+                try {
+                    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                        method: "POST",
+                        headers: { "Authorization": `Bearer ${state.key}`, "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            model: state.model,
+                            messages: [{role: 'system', content: state.sys}, ...state.history]
+                        })
+                    });
+                    const data = await res.json();
+                    const reply = data.choices[0].message.content;
+                    
+                    state.history.push({role: 'assistant', content: reply});
+                    localStorage.setItem('n_hist', JSON.stringify(state.history));
+                    renderMessage(reply, 'ai');
+                } catch (e) {
+                    renderMessage("Nila is having trouble connecting. Check your key.", 'ai');
+                }
+            }
+
+            // Listeners
+            dom.send.onclick = () => {
+                const val = dom.input.value.trim();
+                if(!val) return;
+                renderMessage(val, 'user');
+                dom.input.value = '';
+                dom.input.style.height = 'auto';
+                askNila(val);
+            };
+
+            dom.input.oninput = function() {
+                this.style.height = 'auto';
+                this.style.height = this.scrollHeight + 'px';
+                dom.send.disabled = !this.value.trim();
+            };
+
+            document.getElementById('set-open').onclick = () => dom.modal.classList.add('active');
+            document.getElementById('set-save').onclick = () => {
+                state.key = document.getElementById('key-in').value;
+                state.model = document.getElementById('mod-in').value;
+                state.sys = document.getElementById('sys-in').value;
+                applyTheme(document.getElementById('dark-in').checked);
+                
+                localStorage.setItem('n_key', state.key);
+                localStorage.setItem('n_mod', state.model);
+                localStorage.setItem('n_sys', state.sys);
+                dom.modal.classList.remove('active');
+            };
+
+            document.getElementById('clear-history').onclick = () => {
+                state.history = [];
+                localStorage.removeItem('n_hist');
+                dom.flow.innerHTML = '';
+                renderMessage("History cleared!", 'ai');
+                dom.modal.classList.remove('active');
+            };
+
+            init();
+        })();
+    </script>
+</body>
+</html>
